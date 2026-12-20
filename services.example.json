@@ -1,0 +1,75 @@
+{
+  "title": "Server Pulse Monitor",
+  "subtitle": "Multi-Node Self-Hosted Infrastructure & Service Observability",
+  "servers": [
+    {
+      "id": "prod-app-node",
+      "shortIp": ".10",
+      "name": "Production App Node",
+      "role": "Docker Apps & AI Services",
+      "ip": "192.168.1.10",
+      "hardware": "Ubuntu Server LTS · 16 GB RAM · NVMe SSD",
+      "accent": "#10b981",
+      "sshAlias": "prod-app",
+      "sshCommand": "ssh ops@192.168.1.10",
+      "smbShares": [],
+      "services": [
+        {
+          "id": "crm-api",
+          "name": "AI CRM & API Gateway",
+          "description": "Next.js + FastAPI + PostgreSQL production stack",
+          "url": "https://crm.example.com",
+          "port": 3100,
+          "category": "Application",
+          "isMasterPanel": false,
+          "checkHost": "192.168.1.10",
+          "checkPort": 3100,
+          "note": "Health endpoint /api/health"
+        },
+        {
+          "id": "nginx-edge",
+          "name": "Nginx Reverse Proxy",
+          "description": "Local ingress with rate limiting & Cloudflare Tunnel",
+          "url": "http://192.168.1.10:80",
+          "port": 80,
+          "category": "Infrastructure",
+          "isMasterPanel": false,
+          "checkHost": "192.168.1.10",
+          "checkPort": 80,
+          "note": "Primary HTTP ingress"
+        }
+      ]
+    },
+    {
+      "id": "proxmox-nas-node",
+      "shortIp": ".20",
+      "name": "Proxmox VE & NAS Node",
+      "role": "Virtualization, LXC & Backups",
+      "ip": "192.168.1.20",
+      "hardware": "Proxmox VE · 8 GB RAM · 2 TB Storage",
+      "accent": "#38bdf8",
+      "sshAlias": "proxmox",
+      "sshCommand": "ssh root@192.168.1.20",
+      "smbShares": [
+        {
+          "label": "Backups SMB",
+          "url": "smb://192.168.1.20/Backups"
+        }
+      ],
+      "services": [
+        {
+          "id": "proxmox-ui",
+          "name": "Proxmox Web UI",
+          "description": "Cluster & LXC container management",
+          "url": "https://192.168.1.20:8006",
+          "port": 8006,
+          "category": "Virtualization",
+          "isMasterPanel": true,
+          "checkHost": "192.168.1.20",
+          "checkPort": 8006,
+          "note": "LAN-only admin panel"
+        }
+      ]
+    }
+  ]
+}

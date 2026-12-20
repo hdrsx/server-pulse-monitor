@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Servidores</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312151B'/%3E%3Crect x='12' y='14' width='40' height='10' rx='3' fill='%2334C78F'/%3E%3Crect x='12' y='27' width='40' height='10' rx='3' fill='%234C8DFF'/%3E%3Crect x='12' y='40' width='40' height='10' rx='3' fill='%23A78BFA'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-canvas: #12151b;
+      --bg-surface: #1a1f28;
+      --bg-elevated: #232a36;
+      --bg-hover: #283040;
+      --border-subtle: rgba(238, 242, 247, 0.08);
+      --border-strong: rgba(238, 242, 247, 0.16);
+      --ink-primary: #eef2f7;
+      --ink-secondary: #9aa7b8;
+      --ink-muted: #6f7c8f;
+      --accent: #4c8dff;
+      --accent-soft: rgba(76, 141, 255, 0.14);
+      --led-online: #2dd4a0;
+      --led-standby: #eab348;
+      --led-offline: #f25c66;
+      --led-checking: #64748b;
+      --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #f2f4f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #eef1f6;
+      --bg-hover: #e5eaf2;
+      --border-subtle: rgba(18, 21, 27, 0.09);
+      --border-strong: rgba(18, 21, 27, 0.18);
+      --ink-primary: #141922;
+      --ink-secondary: #4e5b6e;
+      --ink-muted: #728095;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --led-online: #16a374;
+      --led-standby: #c7860a;
+      --led-offline: #dc3c47;
+      --led-checking: #94a3b8;
+      --shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 680;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink-secondary);
+      font-size: 13px;
+    }
+
+    .summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      width: 15px;
+      height: 15px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 280px;
+      height: 36px;
+      padding: 0 46px 0 34px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      transition: border-color 0.15s ease, width 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 9px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.1;
+      pointer-events: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-weight: 520;
+      font-size: 13px;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      background: var(--accent);
+    }
+
+    .btn-icon {
+      width: 36px;
+      padding: 0;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Master Panels Strip */
+    .masters-section {
+      margin-bottom: 22px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 620;
+      color: var(--ink-secondary);
+    }
+
+    .section-heading span {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .masters-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .master-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--node-accent, var(--accent));
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .master-tile:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      border-left-color: var(--node-accent, var(--accent));
+    }
+
+    .master-tile-main {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .master-tile-text {
+      min-width: 0;
+    }
+
+    .master-tile-title {
+      font-weight: 620;
+      font-size: 14px;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .master-tile-url {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .master-tile-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* LED indicator */
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--led-checking);
+    }
+
+    .led.online {
+      background: var(--led-online);
+      box-shadow: 0 0 0 3px rgba(45, 212, 160, 0.16);
+    }
+
+    .led.standby {
+      background: var(--led-standby);
+      box-shadow: 0 0 0 3px rgba(234, 179, 72, 0.16);
+    }
+
+    .led.offline {
+      background: var(--led-offline);
+      box-shadow: 0 0 0 3px rgba(242, 92, 102, 0.16);
+    }
+
+    .latency-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .filter-pill:hover {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+    }
+
+    .filter-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--ink-primary);
+    }
+
+    /* 3-Server Rack Grid */
+    .servers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .server-column {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--node-accent, var(--accent));
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .server-header {
+      padding: 16px 16px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
+    }
+
+    .server-header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .server-id-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .server-short-ip {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--node-accent, var(--accent));
+      letter-spacing: -0.02em;
+    }
+
+    .server-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 660;
+      letter-spacing: -0.01em;
+    }
+
+    .server-ping {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .server-role {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .server-hw {
+      margin: 4px 0 0;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .server-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .mini-btn:hover {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
+    .mini-btn.mono {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .mini-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Services List inside each server column */
+    .service-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .service-row {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 0.1s ease;
+    }
+
+    .service-row:last-child {
+      border-bottom: none;
+    }
+
+    .service-row:hover {
+      background: var(--bg-hover);
+    }
+
+    .service-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .service-left .led {
+      margin-top: 6px;
+    }
+
+    .service-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .service-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .service-link {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--ink-primary);
+    }
+
+    .service-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .service-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.38;
+    }
+
+    .service-urls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+    }
+
+    .url-code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      word-break: break-all;
+    }
+
+    .alt-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .alt-link:hover {
+      text-decoration: underline;
+    }
+
+    .service-note {
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+    }
+
+    .service-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .port-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .port-badge.master {
+      border-color: var(--node-accent, var(--accent));
+      color: var(--node-accent, var(--accent));
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.45;
+      transition: opacity 0.12s ease;
+    }
+
+    .service-row:hover .row-actions,
+    .service-row:focus-within .row-actions {
+      opacity: 1;
+    }
+
+    .icon-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      padding: 0;
+    }
+
+    .icon-action:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .icon-action svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .empty-column {
+      padding: 20px 16px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .column-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(0, 0, 0, 0.06);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    html[data-theme="light"] .column-footer {
+      background: rgba(15, 23, 42, 0.02);
+    }
+
+    .add-inline-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 550;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .add-inline-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 15, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-field label {
+      font-size: 12.5px;
+      font-weight: 550;
+      color: var(--ink-secondary);
+    }
+
+    .form-field input,
+    .form-field select {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+    }
+
+    .form-field input:focus,
+    .form-field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-field input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .modal-footer-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: rgba(242, 92, 102, 0.45);
+      color: var(--led-offline);
+    }
+
+    .btn-danger:hover {
+      background: rgba(242, 92, 102, 0.12);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 200;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .spin {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 1120px) {
+      .servers-grid,
+      .masters-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 740px) {
+      .app-shell {
+        padding: 16px 14px 36px;
+      }
+      .servers-grid,
+      .masters-strip {
+        grid-template-columns: 1fr;
+      }
+      .search-input {
+        width: 100%;
+      }
+      .search-box {
+        flex: 1;
+        min-width: 200px;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spin {
+        animation: none;
+      }
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="brand-title">Central de Servidores</h1>
+        <div class="brand-meta">
+          <span>Panel local en esta Mac (<code style="font-family:var(--font-mono);font-size:12px;">localhost:8888</code>)</span>
+          <span class="summary-pill" id="summaryText">Cargando estado...</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input
+            id="searchInput"
+            class="search-input"
+            type="search"
+            placeholder="Buscar servicio, puerto o IP"
+            autocomplete="off"
+            aria-label="Buscar servicio, puerto o IP"
+          />
+          <span class="kbd-hint">⌘K</span>
+        </div>
+
+        <button id="refreshBtn" class="btn" type="button" title="Comprobar conexión de servidores y servicios">
+          <svg id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          <span>Comprobar</span>
+        </button>
+
+        <button id="addBtn" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Agregar servicio</span>
+        </button>
+
+        <button id="themeBtn" class="btn btn-icon" type="button" title="Cambiar tema claro u oscuro" aria-label="Cambiar tema">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="masters-section" aria-label="Paneles maestros">
+      <div class="section-heading">
+        <h2>Paneles maestros (:8086)</h2>
+        <span id="lastCheckedLabel">Comprobando...</span>
+      </div>
+      <div id="mastersStrip" class="masters-strip"></div>
+    </section>
+
+    <div class="filter-row">
+      <div class="filter-group" id="categoryFilters" role="tablist" aria-label="Filtrar por categoría">
+        <button class="filter-pill active" data-cat="all" type="button">Todos</button>
+        <button class="filter-pill" data-cat="panel" type="button">Paneles</button>
+        <button class="filter-pill" data-cat="app" type="button">Aplicaciones y CRM</button>
+        <button class="filter-pill" data-cat="files" type="button">Archivos y NAS</button>
+        <button class="filter-pill" data-cat="tool" type="button">Herramientas</button>
+        <button class="filter-pill" data-cat="web" type="button">Sitios web</button>
+      </div>
+    </div>
+
+    <main id="serversGrid" class="servers-grid" aria-live="polite"></main>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div id="serviceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Agregar servicio</h3>
+        <button id="closeModalBtn" class="icon-action" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="serviceForm">
+        <div class="modal-body">
+          <input type="hidden" id="fieldId" />
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="fieldServer">Servidor</label>
+              <select id="fieldServer" required></select>
+            </div>
+            <div class="form-field">
+              <label for="fieldCategory">Categoría</label>
+              <select id="fieldCategory">
+                <option value="panel">Panel</option>
+                <option value="app">Aplicación / CRM</option>
+                <option value="files">Archivos / NAS</option>
+                <option value="tool">Herramienta</option>
+                <option value="web">Sitio web</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="fieldName">Nombre del servicio</label>
+            <input id="fieldName" type="text" placeholder="Ej. Immich o Proxmox VE" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="fieldUrl">URL principal</label>
+              <input id="fieldUrl" type="url" placeholder="http://192.168.1.20:8080" required />
+            </div>
+            <div class="form-field">
+              <label for="fieldPort">Puerto (etiqueta)</label>
+              <input id="fieldPort" type="text" placeholder="Ej. 8080 o HTTPS" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="fieldDesc">Descripción corta</label>
+            <input id="fieldDesc" type="text" placeholder="Para qué sirve este servicio" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="fieldAltUrl">URL alternativa (opcional)</label>
+              <input id="fieldAltUrl" type="url" placeholder="https://panel.example.com" />
+            </div>
+            <div class="form-field">
+              <label for="fieldNote">Nota breve (opcional)</label>
+              <input id="fieldNote" type="text" placeholder="Ej. Usuario: admin" />
+            </div>
+          </div>
+
+          <label class="checkbox-field">
+            <input id="fieldMaster" type="checkbox" />
+            <span>Mostrar en la barra superior de paneles maestros</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button id="deleteServiceBtn" class="btn btn-danger" type="button" style="display:none;">Eliminar</button>
+          <div class="modal-footer-right">
+            <button id="cancelModalBtn" class="btn" type="button">Cancelar</button>
+            <button id="saveServiceBtn" class="btn btn-primary" type="submit">Guardar servicio</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      config: null,
+      statuses: { servers: {}, services: {}, checkedAt: null },
+      search: "",
+      category: "all",
+      checking: false,
+    };
+
+    const els = {
+      mastersStrip: document.getElementById("mastersStrip"),
+      serversGrid: document.getElementById("serversGrid"),
+      summaryText: document.getElementById("summaryText"),
+      lastCheckedLabel: document.getElementById("lastCheckedLabel"),
+      searchInput: document.getElementById("searchInput"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      refreshIcon: document.getElementById("refreshIcon"),
+      addBtn: document.getElementById("addBtn"),
+      themeBtn: document.getElementById("themeBtn"),
+      themeIcon: document.getElementById("themeIcon"),
+      categoryFilters: document.getElementById("categoryFilters"),
+      modal: document.getElementById("serviceModal"),
+      modalTitle: document.getElementById("modalTitle"),
+      form: document.getElementById("serviceForm"),
+      fieldId: document.getElementById("fieldId"),
+      fieldServer: document.getElementById("fieldServer"),
+      fieldCategory: document.getElementById("fieldCategory"),
+      fieldName: document.getElementById("fieldName"),
+      fieldUrl: document.getElementById("fieldUrl"),
+      fieldPort: document.getElementById("fieldPort"),
+      fieldDesc: document.getElementById("fieldDesc"),
+      fieldAltUrl: document.getElementById("fieldAltUrl"),
+      fieldNote: document.getElementById("fieldNote"),
+      fieldMaster: document.getElementById("fieldMaster"),
+      deleteServiceBtn: document.getElementById("deleteServiceBtn"),
+      closeModalBtn: document.getElementById("closeModalBtn"),
+      cancelModalBtn: document.getElementById("cancelModalBtn"),
+      toast: document.getElementById("toast"),
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove("visible"), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function cleanDisplayUrl(url) {
+      return String(url || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
+    }
+
+    function formatPortBadge(port) {
+      if (!port) return "";
+      return /^\d+$/.test(port) ? `:${port}` : port;
+    }
+
+    function statusClass(info) {
+      if (!info) return "";
+      return info.status || "";
+    }
+
+    function statusTitle(info) {
+      if (!info) return "Comprobando conexión";
+      if (info.status === "online") return `En línea (${info.ms ?? 0} ms)`;
+      if (info.status === "standby") return "Detenido o en espera";
+      if (info.status === "offline") return "Sin respuesta";
+      return "Estado desconocido";
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("central-servidores-theme", theme);
+      if (theme === "light") {
+        els.themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      } else {
+        els.themeIcon.innerHTML =
+          '<circle cx="12" cy="12" r="4"></circle>' +
+          '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>';
+      }
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label || `Copiado: ${text}`);
+      } catch {
+        const tmp = document.createElement("textarea");
+        tmp.value = text;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        tmp.remove();
+        showToast(label || `Copiado: ${text}`);
+      }
+    }
+
+    async function openTerminal(serverId, alias) {
+      try {
+        const res = await fetch("/api/open-terminal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ serverId }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "No se pudo abrir Terminal");
+        showToast(`Abriendo Terminal: ssh ${alias}`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function openSmb(url, label) {
+      try {
+        const res = await fetch("/api/open-smb", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "No se pudo abrir la carpeta SMB");
+        showToast(`Conectando ${label} en Finder`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function matchesQuery(srv, svc, query) {
+      if (state.category !== "all" && svc.category !== state.category) {
+        return false;
+      }
+      if (!query) return true;
+      const haystack = [
+        srv.shortIp,
+        srv.ip,
+        srv.name,
+        svc.name,
+        svc.description,
+        svc.url,
+        svc.altUrl,
+        svc.port,
+        svc.note,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    }
+
+    function renderSummary() {
+      if (!state.config) return;
+      const servers = state.config.servers || [];
+      let totalServices = 0;
+      let onlineServices = 0;
+      let checkedServices = 0;
+
+      for (const srv of servers) {
+        for (const svc of srv.services || []) {
+          totalServices += 1;
+          const st = state.statuses.services[svc.id];
+          if (st) {
+            checkedServices += 1;
+            if (st.status === "online") onlineServices += 1;
+          }
+        }
+      }
+
+      if (checkedServices > 0) {
+        els.summaryText.innerHTML = `<span class="led online"></span>${onlineServices} de ${totalServices} servicios en línea`;
+      } else {
+        els.summaryText.textContent = `${servers.length} servidores · ${totalServices} servicios`;
+      }
+
+      if (state.statuses.checkedAt) {
+        const t = new Date(state.statuses.checkedAt * 1000);
+        els.lastCheckedLabel.textContent = `Actualizado ${t.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      }
+    }
+
+    function renderMasters() {
+      if (!state.config) return;
+      const items = [];
+      for (const srv of state.config.servers || []) {
+        for (const svc of srv.services || []) {
+          if (svc.isMasterPanel) {
+            items.push({ srv, svc });
+          }
+        }
+      }
+
+      els.mastersStrip.innerHTML = items
+        .map(({ srv, svc }) => {
+          const st = state.statuses.services[svc.id];
+          const msText = st && st.ms != null ? `${st.ms} ms` : st?.status === "offline" ? "sin red" : "—";
+          return `
+            <a class="master-tile" href="${escapeHtml(svc.url)}" target="_blank" rel="noopener" style="--node-accent:${escapeHtml(srv.accent)}">
+              <div class="master-tile-main">
+                <span class="led ${statusClass(st)}" title="${escapeHtml(statusTitle(st))}"></span>
+                <div class="master-tile-text">
+                  <div class="master-tile-title">
+                    <span style="color:${escapeHtml(srv.accent)};font-family:var(--font-mono);">${escapeHtml(srv.shortIp)}</span>
+                    <span>${escapeHtml(svc.name)}</span>
+                  </div>
+                  <div class="master-tile-url">${escapeHtml(cleanDisplayUrl(svc.url))}</div>
+                </div>
+              </div>
+              <div class="master-tile-right">
+                <span class="latency-tag">${escapeHtml(msText)}</span>
+                <span class="port-badge master">${escapeHtml(formatPortBadge(svc.port))}</span>
+              </div>
+            </a>
+          `;
+        })
+        .join("");
+    }
+
+    function renderServers() {
+      if (!state.config) return;
+      const q = state.search.trim().toLowerCase();
+
+      els.serversGrid.innerHTML = (state.config.servers || [])
+        .map((srv) => {
+          const srvStatus = state.statuses.servers[srv.id];
+          const srvPingLabel =
+            srvStatus?.status === "online"
+              ? `${srvStatus.ms} ms`
+              : srvStatus?.status === "offline"
+              ? "offline"
+              : "...";
+
+          const visibleServices = (srv.services || []).filter((svc) => matchesQuery(srv, svc, q));
+
+          const smbHtml = (srv.smbShares || [])
+            .map(
+              (share) => `
+                <button class="mini-btn mono" type="button" data-action="smb" data-url="${escapeHtml(share.url)}" data-label="${escapeHtml(share.label)}" title="Abrir ${escapeHtml(share.url)} en Finder">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                  ${escapeHtml(share.label)}
+                </button>
+              `
+            )
+            .join("");
+
+          const rowsHtml = visibleServices.length
+            ? visibleServices
+                .map((svc) => {
+                  const st = state.statuses.services[svc.id];
+                  const altHtml = svc.altUrl
+                    ? `<a class="alt-link" href="${escapeHtml(svc.altUrl)}" target="_blank" rel="noopener" title="Abrir ${escapeHtml(svc.altUrl)}">${escapeHtml(svc.altLabel || cleanDisplayUrl(svc.altUrl))}</a>`
+                    : "";
+                  const noteHtml = svc.note
+                    ? `<span class="service-note">${escapeHtml(svc.note)}</span>`
+                    : "";
+                  return `
+                    <li class="service-row">
+                      <div class="service-left">
+                        <span class="led ${statusClass(st)}" title="${escapeHtml(statusTitle(st))}"></span>
+                        <div class="service-info">
+                          <div class="service-title-line">
+                            <a class="service-link" href="${escapeHtml(svc.url)}" target="_blank" rel="noopener">${escapeHtml(svc.name)}</a>
+                          </div>
+                          ${svc.description ? `<p class="service-desc">${escapeHtml(svc.description)}</p>` : ""}
+                          <div class="service-urls">
+                            <span class="url-code">${escapeHtml(cleanDisplayUrl(svc.url))}</span>
+                            ${altHtml}
+                            ${noteHtml}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="service-right">
+                        ${svc.port ? `<span class="port-badge ${svc.isMasterPanel ? "master" : ""}">${escapeHtml(formatPortBadge(svc.port))}</span>` : ""}
+                        <div class="row-actions">
+                          <button class="icon-action" type="button" data-action="copy-url" data-url="${escapeHtml(svc.url)}" title="Copiar URL">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                          </button>
+                          <button class="icon-action" type="button" data-action="edit" data-server-id="${escapeHtml(srv.id)}" data-service-id="${escapeHtml(svc.id)}" title="Editar servicio">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  `;
+                })
+                .join("")
+            : `<li class="empty-column">Ningún servicio coincide con el filtro actual.</li>`;
+
+          return `
+            <section class="server-column" style="--node-accent:${escapeHtml(srv.accent)}">
+              <div class="server-header">
+                <div class="server-header-top">
+                  <div>
+                    <div class="server-id-row">
+                      <span class="server-short-ip">${escapeHtml(srv.shortIp)}</span>
+                      <h2 class="server-name">${escapeHtml(srv.name)}</h2>
+                    </div>
+                    <p class="server-role">${escapeHtml(srv.role)}</p>
+                    <p class="server-hw">${escapeHtml(srv.hardware)}</p>
+                  </div>
+                  <div class="server-ping" title="Latencia SSH hacia ${escapeHtml(srv.ip)}">
+                    <span class="led ${statusClass(srvStatus)}"></span>
+                    <span>${escapeHtml(srvPingLabel)}</span>
+                  </div>
+                </div>
+
+                <div class="server-actions">
+                  <button class="mini-btn mono" type="button" data-action="copy-ip" data-ip="${escapeHtml(srv.ip)}" title="Copiar dirección IP">
+                    ${escapeHtml(srv.ip)}
+                  </button>
+                  <button class="mini-btn" type="button" data-action="terminal" data-server-id="${escapeHtml(srv.id)}" data-alias="${escapeHtml(srv.sshAlias)}" title="Abrir sesión SSH en Terminal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                    Terminal
+                  </button>
+                  <button class="mini-btn mono" type="button" data-action="copy-ssh" data-cmd="${escapeHtml(srv.sshCommand)}" title="Copiar comando SSH">
+                    Copiar SSH
+                  </button>
+                  ${smbHtml}
+                </div>
+              </div>
+
+              <ul class="service-list">${rowsHtml}</ul>
+
+              <div class="column-footer">
+                <span>${visibleServices.length} ${visibleServices.length === 1 ? "servicio" : "servicios"}</span>
+                <button class="add-inline-btn" type="button" data-action="add-for-server" data-server-id="${escapeHtml(srv.id)}">+ Agregar a ${escapeHtml(srv.shortIp)}</button>
+              </div>
+            </section>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderMasters();
+      renderServers();
+    }
+
+    async function fetchConfig() {
+      const res = await fetch("/api/config", { cache: "no-store" });
+      state.config = await res.json();
+      populateServerSelect();
+      renderAll();
+    }
+
+    async function refreshStatus(manual = false) {
+      if (state.checking) return;
+      state.checking = true;
+      els.refreshIcon.classList.add("spin");
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        state.statuses = await res.json();
+        renderAll();
+        if (manual) showToast("Estado actualizado");
+      } catch {
+        if (manual) showToast("No se pudo comprobar el estado");
+      } finally {
+        state.checking = false;
+        els.refreshIcon.classList.remove("spin");
+      }
+    }
+
+    function populateServerSelect() {
+      if (!state.config) return;
+      els.fieldServer.innerHTML = (state.config.servers || [])
+        .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.shortIp)} — ${escapeHtml(s.name)} (${escapeHtml(s.ip)})</option>`)
+        .join("");
+    }
+
+    function openModal({ serverId = null, service = null } = {}) {
+      els.form.reset();
+      populateServerSelect();
+      if (service) {
+        els.modalTitle.textContent = "Editar servicio";
+        els.fieldId.value = service.id;
+        els.fieldServer.value = serverId || state.config.servers[0]?.id || "";
+        els.fieldCategory.value = service.category || "app";
+        els.fieldName.value = service.name || "";
+        els.fieldUrl.value = service.url || "";
+        els.fieldPort.value = service.port || "";
+        els.fieldDesc.value = service.description || "";
+        els.fieldAltUrl.value = service.altUrl || "";
+        els.fieldNote.value = service.note || "";
+        els.fieldMaster.checked = Boolean(service.isMasterPanel);
+        els.deleteServiceBtn.style.display = "inline-flex";
+      } else {
+        els.modalTitle.textContent = "Agregar servicio";
+        els.fieldId.value = "";
+        els.fieldServer.value = serverId || state.config.servers[0]?.id || "";
+        els.fieldCategory.value = "app";
+        els.deleteServiceBtn.style.display = "none";
+      }
+      els.modal.classList.add("open");
+      setTimeout(() => els.fieldName.focus(), 30);
+    }
+
+    function closeModal() {
+      els.modal.classList.remove("open");
+    }
+
+    // Event bindings
+    els.searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderServers();
+    });
+
+    els.categoryFilters.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      els.categoryFilters.querySelectorAll(".filter-pill").forEach((el) => {
+        el.classList.toggle("active", el === btn);
+      });
+      renderServers();
+    });
+
+    els.refreshBtn.addEventListener("click", () => refreshStatus(true));
+    els.addBtn.addEventListener("click", () => openModal());
+    els.closeModalBtn.addEventListener("click", closeModal);
+    els.cancelModalBtn.addEventListener("click", closeModal);
+    els.modal.addEventListener("click", (e) => {
+      if (e.target === els.modal) closeModal();
+    });
+
+    els.themeBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    els.serversGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === "copy-ip") {
+        copyText(btn.dataset.ip, `IP copiada: ${btn.dataset.ip}`);
+      } else if (action === "copy-ssh") {
+        copyText(btn.dataset.cmd, `SSH copiado: ${btn.dataset.cmd}`);
+      } else if (action === "copy-url") {
+        copyText(btn.dataset.url, `URL copiada: ${btn.dataset.url}`);
+      } else if (action === "terminal") {
+        openTerminal(btn.dataset.serverId, btn.dataset.alias);
+      } else if (action === "smb") {
+        openSmb(btn.dataset.url, btn.dataset.label);
+      } else if (action === "add-for-server") {
+        openModal({ serverId: btn.dataset.serverId });
+      } else if (action === "edit") {
+        const srv = state.config.servers.find((s) => s.id === btn.dataset.serverId);
+        const svc = srv?.services.find((x) => x.id === btn.dataset.serviceId);
+        if (svc) openModal({ serverId: srv.id, service: svc });
+      }
+    });
+
+    els.form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = els.fieldId.value.trim();
+      const payload = {
+        id: id || undefined,
+        serverId: els.fieldServer.value,
+        category: els.fieldCategory.value,
+        name: els.fieldName.value.trim(),
+        url: els.fieldUrl.value.trim(),
+        port: els.fieldPort.value.trim(),
+        description: els.fieldDesc.value.trim(),
+        altUrl: els.fieldAltUrl.value.trim(),
+        note: els.fieldNote.value.trim(),
+        isMasterPanel: els.fieldMaster.checked,
+      };
+
+      try {
+        const res = await fetch("/api/service", {
+          method: id ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "No se pudo guardar el servicio");
+        state.config = data.config;
+        closeModal();
+        renderAll();
+        showToast(id ? "Servicio actualizado" : "Servicio agregado");
+        refreshStatus(false);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    els.deleteServiceBtn.addEventListener("click", async () => {
+      const id = els.fieldId.value.trim();
+      if (!id) return;
+      if (!confirm("¿Eliminar este servicio del panel?")) return;
+      try {
+        const res = await fetch(`/api/service?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "No se pudo eliminar");
+        state.config = data.config;
+        closeModal();
+        renderAll();
+        showToast("Servicio eliminado");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        els.searchInput.focus();
+        els.searchInput.select();
+      } else if (e.key === "Escape" && els.modal.classList.contains("open")) {
+        closeModal();
+      }
+    });
+
+    // Init
+    const savedTheme = localStorage.getItem("central-servidores-theme") || "dark";
+    applyTheme(savedTheme);
+
+    fetchConfig().then(() => refreshStatus(false));
+
+    setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshStatus(false);
+      }
+    }, 45000);
+  </script>
+</body>
+</html>

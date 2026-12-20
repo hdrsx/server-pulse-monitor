@@ -1,0 +1,7 @@
+services.json
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+._*
+*.plist
